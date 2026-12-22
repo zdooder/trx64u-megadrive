@@ -52,7 +52,7 @@ if [ -z "$bit" ]; then
   docker image inspect "$image" > /dev/null 2>&1 || { echo "build_local: no image $image here: build it with vivado/build_image.sh (docs/upstream/build-local.md)" >&2; exit 1; }
   # --init: timeout is PID 1 of the container otherwise, orphaned Vivado helpers stay zombies and Vivado waits for them after synthesis
   rc=0
-  docker run --rm --init -u "$(id -u):$(id -g)" -e HOME=/tmp -e TRX_VIVADO_THREADS=8 -v "$ROOT:$ROOT" -w "$ROOT" "$image" nice -n 15 timeout 4h tools/build_core.sh "$id" || rc=$?
+  docker run --rm --init -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$ROOT:$ROOT" -w "$ROOT" "$image" nice -n 15 timeout 4h tools/build_core.sh "$id" || rc=$?
   [ "$rc" != 124 ] || echo "build_local: timeout killed the build after 4 hours (exit 124); see build/$id/stage/host/build_$id/vivado.log (out/ is copied only after Vivado ends)" >&2
   [ "$rc" = 0 ] || exit "$rc"
   bit="build/$id/out/$id.bit"
