@@ -147,10 +147,10 @@ def toml_loads(text, name="toml"):
             for part in m.group(1).split("."):
                 cur = cur.setdefault(part, {})
             continue
-        m = re.match(r"^([A-Za-z0-9_-]+)\s*=\s*(.+)$", line)
+        m = re.match(r'^([A-Za-z0-9_-]+|"[^"\\]*")\s*=\s*(.+)$', line)
         if not m:
             raise ValueError("%s: not a key = value line: %s" % (where, raw))
-        cur[m.group(1)] = _value(m.group(2), where)
+        cur[m.group(1).strip('"')] = _value(m.group(2), where)
     return data
 
 
@@ -205,7 +205,7 @@ def core(cid):
     if not os.path.exists(p):
         raise SystemExit("no %s" % os.path.relpath(p, ROOT))
     c = toml_load(p)
-    for k in ("id", "name", "version", "blocks"):
+    for k in ("id", "name", "version"):
         if k not in c:
             raise SystemExit("%s: no key %s" % (os.path.relpath(p, ROOT), k))
     if c["id"] != cid:

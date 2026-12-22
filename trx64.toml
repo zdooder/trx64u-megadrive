@@ -18,11 +18,11 @@ publish_refs = ["main"]
 # where the bitstream is built (D8): none = never in CI (a missing key is red with a message; build with tools/build_local.sh and publish
 # with ci/bits.py publish), local = a self-hosted runner (runners/local/, docs/upstream/runner-local.md), ephemeral = a rented server
 # (ci/ephemeral/, docs/upstream/runner-ephemeral.md)
-host = "none"
+host = "ephemeral"
 runner_label = "trx64-vivado"
 image = "vivado-env:2024.1"
 # GitHub numeric user ids whose own pushes start Vivado without the approval of the environment `vivado`
-approvers = []
+approvers = [682272]
 
 [sdk]
 # empty = the release sdk.pin names

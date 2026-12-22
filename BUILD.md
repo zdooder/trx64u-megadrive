@@ -18,12 +18,11 @@ needs a RISC-V GCC with newlib or docker, Vivado needs Linux x86-64 ([docs/upstr
 
 ## In the pipeline
 
-Every push runs lint, the app, the `.cor` and the emulator round ([docs/upstream/pipeline.md](docs/upstream/pipeline.md)). Where
-Vivado runs is `trx64.toml` `[vivado] host`: `none`, `local`, `ephemeral`, or `builder` (the maintainer's builder, for a repository it has a row for).
-
-The pipeline runs on GitHub only ([docs/upstream/fork.md](docs/upstream/fork.md)).
+Every push runs lint, the app, the `.cor` and the emulator round ([docs/upstream/pipeline.md](docs/upstream/pipeline.md)). This
+repository builds its bitstreams on a rented server (`trx64.toml` `[vivado] host = "ephemeral"`,
+[docs/upstream/runner-ephemeral.md](docs/upstream/runner-ephemeral.md)).
 
 ## Without Vivado
 
-`tools/pack_core.sh megadrive --app-only` links the app. `ci/lint.sh core:megadrive` checks the ports, the stage and the app against
-the pinned SDK.
+`tools/pack_core.sh megadrive --app-only` links the app. `ci/lint.sh core:megadrive` checks the ports, the stage and the app against the
+pinned SDK. `ci/lint.sh tree` checks the configuration, the source history, the workflows and the scripts.

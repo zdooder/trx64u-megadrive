@@ -40,13 +40,16 @@ and the result.
 
 `ci/keys.py <id>` hashes the normalised content (`ci/code_hash.py`: comments and documentation drop out) of:
 
-- `blocks/<b>` for each block in `core.toml` `blocks`;
-- `cores/<id>/` without `app/`, `sim/`, `logo/`, `core.toml` and the install folder or script (`core.toml` `install_dir`, `install_stage`: record 8 of the `.cor`), overrides included;
-- `tools/build_core.sh`, `tools/build_core.tcl`;
-- the part, `[vivado] image`, `core.toml`'s `blocks`, `features`, `defs`, `rtl`, `layer2_extra`, `vhdl2008`, `include_dirs`, `data_files`, and the stage path of each block.
+- `cores/<id>/` without `app/`, `sim/`, `logo/`, `core.toml` and the install folder or script (`core.toml` `install_dir`, `install_stage`: record 8 of the `.cor`), `stage.toml` included;
+- every file `cores/<id>/stage.toml` names outside that folder (the host, common and vendor files the core builds from);
+- `tools/build_core.sh`, `tools/build_core.tcl`, `tools/stage_core.py`;
+- the part, `[vivado] image`, `core.toml`'s `features`, `defs`, `rtl`, `layer2_extra`, `vhdl2008`, `include_dirs`, `data_files`.
+
+Every file of the stage is in this repository; staging and Vivado need no network. Only the app tests (`tools/harness.py`) fetch the
+foundation commit of `sdk.pin`, once, into `build/foundation/`.
 
 The entry `<id>-<key>` is the release `<prefix>bit-<id>-<key>`. `ci/bits.py` looks for it in `[releases] repository` (empty: this
-repository), then in upstream. Vivado runs only for a key no release holds. A key no release holds with Vivado host `none` is red, and
+repository). Vivado runs only for a key no release holds. A key no release holds with Vivado host `none` is red, and
 the message says how to build and publish it.
 
 ## Vivado hosts (D8)
