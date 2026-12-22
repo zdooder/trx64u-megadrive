@@ -1,4 +1,4 @@
-# Provenance of Mega Drive
+# Provenance of Megadrive
 
 Where the files of [zdooder/trx64u-megadrive](https://github.com/zdooder/trx64u-megadrive) come from.
 

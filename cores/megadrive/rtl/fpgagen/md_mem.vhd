@@ -1,4 +1,4 @@
--- Work RAM and VRAM for the Mega Drive machine.
+-- Work RAM and VRAM for the Megadrive machine.
 -- fpgagen keeps both in SDRAM behind chameleon_sdram, whose licence allows reuse
 -- only in a Turbo Chameleon 64 design. This module is new. It answers the same
 -- toggle handshake (ack follows req, the data word is valid on the clock ack

@@ -3,7 +3,7 @@
 // What this file fixes: a picture of W x H = 320 x 224 RGB565 pixels, rows of W x 2 bytes packed (the host's stride, the same numbers as app/desc.toml [video] w and h
 // and the frame writer's COLS and LINES).
 //
-// The code of the Mega Drive core (the library `megadrive` of app/sdk.toml, the hooks desc.toml names): the core hooks, two operations and one state.
+// The code of the Megadrive core (the library `megadrive` of app/sdk.toml, the hooks desc.toml names): the core hooks, two operations and one state.
 //   megadrive.save     the picture on the screen as a BMP file shot_NNN.bmp in the core's folder
 // The registers are named by the driver table the SDK generates from gateware.toml (DRV_<block>_<property>_ADDR), relative to the core window.
 #include <stddef.h>

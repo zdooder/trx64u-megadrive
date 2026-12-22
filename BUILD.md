@@ -1,4 +1,4 @@
-# Build Mega Drive
+# Build Megadrive
 
 ## On your machine
 

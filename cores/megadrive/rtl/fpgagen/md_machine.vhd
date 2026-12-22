@@ -1,4 +1,4 @@
--- Mega Drive machine top, adapted from fpgagen src/virtual_toplevel.vhd.
+-- Megadrive machine top, adapted from fpgagen src/virtual_toplevel.vhd.
 -- The SDRAM pins, the control-module menu and the board I/O are gone. Work RAM
 -- and VRAM are md_mem. The cartridge read (rom_req/rom_ack) is served outside.
 -- Copyright (c) 2010 Gregory Estrade (greg@torlus.com)

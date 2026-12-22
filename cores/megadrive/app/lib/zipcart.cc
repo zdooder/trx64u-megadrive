@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Load a Mega Drive cartridge from a .zip (store or deflate). One ROM is
+// Load a Megadrive cartridge from a .zip (store or deflate). One ROM is
 // chosen: .bin/.gen/.md/.smd, else the largest plausible payload.
 #include "zipcart.h"
 #include "puff.h"

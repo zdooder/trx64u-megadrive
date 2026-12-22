@@ -1,4 +1,4 @@
-# Licensing of Mega Drive
+# Licensing of Megadrive
 
 core-example is licensed under the GNU General Public License version 3 ([LICENSE](LICENSE)), as TRX64U MultiCore is (D14).
 

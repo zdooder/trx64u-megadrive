@@ -1,10 +1,10 @@
 <<<<<<< HEAD
-# Mega Drive
+# Megadrive
 
 A core for TRX64U MultiCore on the C64 Ultimate and the Ultimate 64 Elite II (XC7A50T). The core is `cores/megadrive/`; its ID register
 reads `MEGA`.
 
-The machine is the Mega Drive as fpgagen implements it: a 68000, a Z80, the VDP, a YM2612 and an SN76489. A `.bin`, `.gen`, `.md` or
+The machine is the Megadrive as fpgagen implements it: a 68000, a Z80, the VDP, a YM2612 and an SN76489. A `.bin`, `.gen`, `.md` or
 `.zip` cartridge (at most 4 MiB, no battery RAM) is loaded from the file browser into DDR2. Two 3-button pads, FM, PSG and the FM limiter
 are in the menu. The picture is the VDP's 320x224 (a 256-wide mode sits on the left) scaled 3x on HDMI. What fpgagen leaves out stays
 out: no six-button pad, no interlace, no shadow/highlight.

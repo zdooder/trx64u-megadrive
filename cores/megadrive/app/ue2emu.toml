@@ -13,7 +13,7 @@ board = "multicore"          # the ICAP loader answers 0x7A: the multicore profi
 0x0CA = 0x04                 # FB_STRIDE 0x00040000
 
 [handover]
-core = "Mega Drive"               # the manifest's name (core.toml name)
+core = "Megadrive"               # the manifest's name (core.toml name)
 id = "megadrive"                       # core.toml id
 path = "/Usb0/cores/megadrive.cor"
 video = "1080p"
