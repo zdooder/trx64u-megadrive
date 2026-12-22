@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Made from the example core's file (cores/example/rtl/example_pixw.v). Owned by this core, yours to change; it is not part of the host contract.
 //
-// The frame writer of the Mega core: the picture as an RGB565 frame buffer in the DDR2 for the host's pixel layer (blocks/host/pix_layer.v),
+// The frame writer of the Mega core: the picture as an RGB565 frame buffer in the DDR2 for the host's pixel layer (host/pix_layer.v),
 // four buffers (the layer shows one, the app flips on the frame-done report, the core writes the next buffer in the ring). The raster
 // (megadrive_dots.v) starts a row at the first pixel after HBlank, the first row is the first line after VBlank ends.
 //

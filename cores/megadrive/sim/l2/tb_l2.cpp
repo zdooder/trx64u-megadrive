@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Made from the example core's file (cores/example/sim/l2/tb_l2.cpp). Owned by this core, yours to change; it is not part of the host contract.
 //
-// The layer2 bench of the Mega core (l2.sh): the core's board top, layer2_megadrive.v, as it is, with the host's side as blocks/host/top.v
+// The layer2 bench of the Mega core (l2.sh): the core's board top, layer2_megadrive.v, as it is, with the host's side as host/top.v
 // gives it on the board. A bench of the machine under a top of its own never saw layer2: a halt line that holds the machine from power-on, a frame
 // writer whose rows are not the host's rows, both pass such a bench and show black or noise on the board. This one sees them.
 //
 // What stands in for the host:
 //   - the clocks cpu_clk 100 MHz, ui_clk 75 MHz, sys_clk 31.5 MHz, mclk 12.288 MHz; the core's own clock, if it makes one, from unisim.v;
 //   - the lines top.v computes from the core's own outputs, again before every evaluation: app_pause = gate_frz & !machine_ctl[4]
-//     (blocks/host/top.v:1289), c64_halt_req = machine_ctl[3] | (app_stop & app_pause) (top.v:1293); app_stop = app_s2[1] & !dbg_own
+//     (host/top.v:1289), c64_halt_req = machine_ctl[3] | (app_stop & app_pause) (top.v:1293); app_stop = app_s2[1] & !dbg_own
 //     (top.v:1292) is the app's C64_STOP (Freeze), driven by this bench; machine_ctl = 0 as after power-on (top.v:412, only JTAG writes it);
 //   - the register window cw_*: one access at a time, request for one cpu_clk, data with cw_ack (top.v:536-549, 1608-1620);
 //   - the DDR2 behind mig_arb: c_* reads come back 22..52 ui_clk later in order, writes take their byte mask; e_* is busy one clock in eight;
@@ -88,7 +88,7 @@ static void ddr_pre_edge()
         t->c_rd_valid = 1;
         rq.pop_front();
     }
-    t->c_rdy = 1;                   // mig_arb: c_rdy = ok && c_en, the cartridge port first (blocks/host/ddr2_port.v)
+    t->c_rdy = 1;                   // mig_arb: c_rdy = ok && c_en, the cartridge port first (host/ddr2_port.v)
     t->c_wdf_rdy = 1;
     lcg = lcg * 1103515245u + 12345u;
     t->e_rdy = ((lcg >> 16) % 8) != 0;

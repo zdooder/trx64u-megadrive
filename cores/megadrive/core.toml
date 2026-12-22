@@ -5,14 +5,12 @@ name         = "Mega Drive"            # the .cor manifest's name; app/desc.toml
 short        = "MEGA"
 version      = "0.1.0"
 experimental = true                      # until the board test of T279.1 S6
-# the blocks the gateware reads (each blocks/<name>/, staged by tools/build_core.sh): a change in another block does not move this core's key.
-# Only host and shared files are blocks; the core's own RTL is rtl below, cores/megadrive/rtl/.
-blocks       = ["host", "common", "gideon", "icepi", "tools"]
+# the host files the gateware reads are the rows of stage.toml, not a key of this file.
 # the host's build switches (MultiCore's mono_env): TRX_FEATURES = the host blocks besides the core (uci, jtag, streams), TRX_DEFS = Verilog
 # defines for the whole design. The network stays in (no NO_NET).
 features     = "jtag"
 defs         = ""
-# VHDL before the Verilog that instantiates it. build.tcl reads this list, then layer2_megadrive.v.
+# VHDL before the Verilog that instantiates it. The core's own RTL, read in this order by build.tcl, then layer2_megadrive.v.
 rtl          = [
     "rtl/fpgagen/T80/T80_Pack.vhd",
     "rtl/fpgagen/T80/T80_ALU.vhd",

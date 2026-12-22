@@ -2,8 +2,8 @@
 // Made from the example core's file (cores/example/layer2_example.v). Owned by this core, yours to change; it is not part of the host contract.
 //
 // The Mega core, made from the example core of TRX64U-MC-CoreExample: a test picture as an RGB565 frame buffer in the DDR2, which the host's pixel layer shows on HDMI
-// and the host's A/V port scans out at 15 kHz (blocks/host/hdmi_out.v, av_rgb.v).
-// What is the host's contract here: the port list of this module (blocks/contract/layer2_ports.txt, `tools/layer2_ports.py check megadrive`),
+// and the host's A/V port scans out at 15 kHz (host/hdmi_out.v, av_rgb.v).
+// What is the host's contract here: the port list of this module (contract/layer2_ports.txt, `tools/layer2_ports.py check megadrive`),
 // the register window cw_* at 0x101A0000, the e_* DDR2 port, the halt rule below, and the `[video]` rules of the frame buffer
 // (docs/upstream/core-guide.md, "The frame buffer the host reads"). Everything else is the example's: the register block (rtl/megadrive_regs.v),
 // the frame writer (rtl/megadrive_pixw.v), the raster and the picture (rtl/megadrive_dots.v, rtl/megadrive_video.v), the clock loads, the idle values below.
@@ -265,7 +265,7 @@ module layer2_megadrive (
 
     // ---------------------------------------------------------------- the machine: raster, pattern, frame count
     // CTRL (0x0A0): b0 reset hold, b1 halt (Freeze), b3:2 the pattern (the menu's "Test picture", app/desc.toml)
-    // The halt line is the host's rule: c64_halt_req carries the app's stop (blocks/host/top.v: c64_halt_req = machine_ctl[3] | (app_stop & app_pause)),
+    // The halt line is the host's rule: c64_halt_req carries the app's stop (host/top.v: c64_halt_req = machine_ctl[3] | (app_stop & app_pause)),
     // so never OR app_pause (a permission, 1 on the board the whole time) or app_stop into it: the machine would be held from power-on.
     wire [7:0]  ctrl;
     wire        halt = c64_halt_req | mc_halt_s[1] | machine_ctl[1] | ctrl[1];

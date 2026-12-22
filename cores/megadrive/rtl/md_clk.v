@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Genesis clocks from the host's cpu_clk (100 MHz, blocks/host/top.v CLKOUT2).
+// Genesis clocks from the host's cpu_clk (100 MHz, host/top.v CLKOUT2).
 // 100 MHz * 21.5 / 2 = 1075 MHz VCO. /20 = 53.75 MHz (NTSC master is 53.693175,
 // 0.11 % fast). /10 = 107.5 MHz, the memory clock fpgagen runs at twice the master.
 `timescale 1ns / 1ps
