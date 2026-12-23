@@ -350,6 +350,9 @@ architecture logic of TG68_fast is
     signal interrupt	  : std_logic;
     signal SVmode	      : std_logic;
 	signal trap_chk	  : std_logic;
+	signal chk_trap_now   : std_logic;
+	signal chk_trap       : std_logic;
+	signal chk_trap_seen  : std_logic;
 	signal test_delay	  : std_logic_vector(2 downto 0);
 	signal set_PCmarker	  : std_logic;
 	signal PCmarker	      : std_logic;
@@ -462,6 +465,9 @@ PROCESS (clk, reset, clkena_in, opcode, rIPL_nr, longread, get_extendedOPC, mema
 --				IF trap_chk='1' THEN
 --					trap_vector(7 downto 0) <= X"18";
 --				END IF;	
+				IF trap_chk='1' THEN
+					trap_vector(7 downto 0) <= X"18";
+				END IF;	
 				IF trap_trapv='1' THEN
 					trap_vector(7 downto 0) <= X"1C";
 				END IF;	
@@ -701,7 +707,9 @@ process (clk, reset, opcode, TG68_PC, TG68_PC_dec, TG68_PC_br8, TG68_PC_brw, PC_
 						state <= "00";
 					ELSIF get_extendedOPC='1' THEN
 						state <= setstate_mux;
-					ELSIF fetchOPC='1' OR (state="10" AND write_back='1' AND setstate/="10") OR set_rot_cnt/="000001" OR stop='1' THEN
+					ELSIF chk_trap_now='1' THEN
+						state <= "01";		-- CHK trap starts on the next cycle, after the execute ALU is idle
+					ELSIF (fetchOPC='1' AND NOT (trapmake='1' AND trapd='0')) OR (state="10" AND write_back='1' AND setstate/="10") OR set_rot_cnt/="000001" OR stop='1' THEN
 						state <= "01";		--decode cycle, execute cycle
 					ELSE
 						state <= setstate_mux;
@@ -736,7 +744,11 @@ process (clk, reset, opcode, TG68_PC, TG68_PC_dec, TG68_PC_br8, TG68_PC_brw, PC_
 				exec_EXT <= '0';
 				exec_Scc <= '0';
 				rot_nop <= '0';
-				decodeOPC <= fetchOPC;
+				IF chk_trap_now='1' THEN
+					decodeOPC <= '0';
+				ELSE
+					decodeOPC <= fetchOPC;
+				END IF;
 				directPC <= set_directPC;
 				directSR <= set_directSR;
 				directCCR <= set_directCCR;
@@ -801,7 +813,9 @@ process (clk, reset, opcode, TG68_PC, TG68_PC_dec, TG68_PC_br8, TG68_PC_brw, PC_
 --					trap_PC <= TG68_PC;
 					trap_interrupt <= '1';
 				END IF;
-				IF fetchOPC='1' THEN
+				-- A CHK trap is decided on the same cycle fetchOPC loads the next opcode.
+				-- Keep the trap opcode so the exception sequence is not decoded as that next instruction.
+				IF fetchOPC='1' AND chk_trap_now='0' AND NOT (trapmake='1' AND trapd='0') THEN
 					trap_interrupt <= '0';
 					IF (test_IPL='1' AND (Flags(10 downto 8)<IPL_nr OR IPL_nr="111")) OR to_SR='1' THEN
 --					IF (test_IPL='1' AND (Flags(10 downto 8)<IPL_nr OR IPL_nr="111")) OR to_SR='1' OR opcode(15 downto 6)="0100111011" THEN  --nur für Validator
@@ -915,7 +929,8 @@ PROCESS (opcode, rf_dest_addr_tmp, to_USP, Flags, trapmake, movem_addr, movem_pr
 			rf_dest_addr_tmp <= ("000"&brief(15 downto 12));
 		ELSIF setstackaddr='1' THEN	
 			rf_dest_addr_tmp <= "0001111";
-		ELSIF dest_hbits='1' THEN	
+		ELSIF dest_hbits='1' AND opcode(15 downto 6)/="0100101011" THEN	
+			-- TAS sets dest_hbits for the flag source, but its destination is the EA in bits 2..0.
 			rf_dest_addr_tmp <= "000"&dest_areg&opcode(11 downto 9);
 		ELSE
 			IF opcode(5 downto 3)="000" OR data_is_source='1' THEN 			
@@ -1027,11 +1042,16 @@ PROCESS (OP1out, OP2out, presub, postadd, execOPC, OP2out_one, datatype, use_SP,
 -----------------------------------------------------------------------------
 -- Write Reg
 -----------------------------------------------------------------------------
-PROCESS (clkena, OP1in, datatype, presub, postadd, endOPC, regwrena, state, execOPC, last_data_read, movem_addr, rf_dest_addr, reg_QA, maskzero)
+PROCESS (clkena, OP1in, datatype, presub, postadd, endOPC, regwrena, state, execOPC, last_data_read, movem_addr, rf_dest_addr, reg_QA, maskzero, exec_tas, opcode)
 	BEGIN
 		Lwrena <= '0';
 		Hwrena <= '0';
 		registerin <= OP1in;
+		-- TAS sets bit 7 after the flags have seen the original byte. A data
+		-- register is written from this value; a memory TAS uses data_write_tmp.
+		IF exec_tas='1' AND opcode(5 downto 3)="000" THEN
+			registerin(7) <= '1';
+		END IF;
 		
 		IF (presub='1' OR postadd='1') AND endOPC='0' THEN		-- -(An)+
 			Hwrena <= '1';
@@ -1215,7 +1235,7 @@ PROCESS (clk, reset, opcode)
 -----------------------------------------------------------------------------
 -- execute opcode
 -----------------------------------------------------------------------------
-PROCESS (clk, reset, OP2out, opcode, fetchOPC, decodeOPC, execOPC, endOPC, nextpass, condition, set_V_flag, trapmake, trapd, interrupt, trap_interrupt, rot_nop,
+PROCESS (clk, reset, OP2out, reg_QA, reg_QB, opcode, fetchOPC, decodeOPC, execOPC, endOPC, nextpass, condition, set_V_flag, trapmake, trapd, chk_trap, chk_trap_seen, interrupt, trap_interrupt, rot_nop,
 	     Z_error, c_in, rot_cnt, one_bit_in, bit_number_reg, bit_number, ea_only, get_ea_now, ea_build, datatype, exec_write_back, get_extendedOPC,
 	     Flags, SVmode, movem_addr, movem_busy, getbrief, set_exec_AND, set_exec_OR, set_exec_EOR, TG68_PC_dec, c_out, OP1out, micro_state)
 	BEGIN
@@ -1317,6 +1337,7 @@ PROCESS (clk, reset, OP2out, opcode, fetchOPC, decodeOPC, execOPC, endOPC, nextp
 		set_movepw <= '0';
 
 		trap_chk <= '0';
+		chk_trap_now <= '0';
 		next_micro_state <= idle;
 
 ------------------------------------------------------------------------------
@@ -1653,11 +1674,17 @@ PROCESS (clk, reset, OP2out, opcode, fetchOPC, decodeOPC, execOPC, endOPC, nextp
 							datatype <= "01";	--Word
 							IF execOPC='1' THEN
 								setaddsub <= '0';
---first alternative
-								ea_data_OP1 <= '1';
-								IF c_out(1)='1' OR OP1out(15)='1' OR OP2out(15)='1' THEN
-					--				trap_chk <= '1';	--first I must change the Trap System
-					--				trapmake <= '1';
+								-- Dn is the source register. The bound is the EA value in OP2.
+								-- A data-register bound is on the destination port. Other modes leave the bound in OP2.
+								IF chk_trap_seen='0' AND (
+									(opcode(5 downto 3)="000" AND (reg_QB(15)='1' OR reg_QB(15)/=reg_QA(15) OR reg_QB(15 downto 0) > reg_QA(15 downto 0)))
+									OR (opcode(5 downto 3)/="000" AND (reg_QB(15)='1' OR reg_QB(15)/=OP2out(15) OR reg_QB(15 downto 0) > OP2out(15 downto 0)))
+								) THEN
+									-- Decide here, but take the trap on the next cycle. This cycle still
+									-- has execOPC set, so the ALU is subtracting the CHK operands and
+									-- cannot also form the stack address. fetchOPC has already saved the
+									-- return PC, which is the instruction after CHK.
+									chk_trap_now <= '1';
 								END IF;
 --second alternative									
 --								IF (c_out(1)='0' AND flag_z(1)='0') OR OP1out(15)='1' OR OP2out(15)='1' THEN
@@ -2520,6 +2547,11 @@ PROCESS (clk, reset, OP2out, opcode, fetchOPC, decodeOPC, execOPC, endOPC, nextp
 			END IF;			
 		END IF;	
 		
+		IF chk_trap='1' THEN
+			trap_chk <= '1';
+			trapmake <= '1';
+		END IF;
+
 		IF trapmake='1' AND trapd='0' THEN
 			next_micro_state <= trap1;
 			presub <= '1';
@@ -2537,10 +2569,27 @@ PROCESS (clk, reset, OP2out, opcode, fetchOPC, decodeOPC, execOPC, endOPC, nextp
 
 		IF reset='0' THEN
 			micro_state <= init1;
+			chk_trap <= '0';
+			chk_trap_seen <= '0';
 		ELSIF rising_edge(clk) THEN
 	        IF clkena='1' THEN
+				IF chk_trap_now='1' THEN
+					chk_trap <= '1';
+					chk_trap_seen <= '1';
+				ELSE
+					IF trapd='1' THEN
+						chk_trap <= '0';
+					END IF;
+					IF fetchOPC='1' THEN
+						chk_trap_seen <= '0';
+					END IF;
+				END IF;
 				trapd <= trapmake;
-				IF fetchOPC='1' THEN
+				-- CHK decides on the execute cycle, which also asserts fetchOPC.
+				-- The trap has to win, or the following instruction runs and the exception is lost.
+				IF trapmake='1' AND trapd='0' THEN
+					micro_state <= trap1;
+				ELSIF fetchOPC='1' THEN
 					micro_state <= idle;
 				ELSE
 					micro_state <= next_micro_state;
