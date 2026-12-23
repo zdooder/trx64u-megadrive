@@ -246,6 +246,11 @@ signal RST_VCLK	: std_logic; -- Reset for blocks using VCLK as clock
 signal RST_VCLK_aux : std_logic;
 signal VCLKCNT		: std_logic_vector(2 downto 0);
 -- signal VCLKCNT		: unsigned(2 downto 0);
+-- TG68 finishes the VDP status poll in 24 CPU clocks. A 68000 takes 36,
+-- and the diagnostic counts those polls across one frame. An 11-clock
+-- CPU slot, with the video counter still at 7, brings that count into
+-- the pass window without changing the bus phases inside each slot.
+signal CPUCNT		: std_logic_vector(3 downto 0);
 signal ZCLK			: std_logic := '0';
 signal ZCLK_ENA   : std_logic;
 signal ZCLK_nENA   : std_logic;
@@ -881,8 +886,6 @@ begin
 		VCLK <= '1';
 		ZCLK <= '0';
 		VCLKCNT <= "001"; -- important for SDRAM controller (EDIT: not needed anymore)
-		TG68_ENARDREG <= '0';
-		TG68_ENAWRREG <= '0';
 	elsif rising_edge(MCLK) then
 		ZCLK_ENA <= '0';
 		ZCLK_nENA <= '0';
@@ -906,18 +909,31 @@ begin
 			VCLK <= '0';
 		end if;
 		
-		if VCLKCNT = "110" then
+	end if;
+end process;
+
+-- CPU slot is 11 master clocks. Read and write enables keep the same
+-- order as the original 7-clock slot: sample on count 3, advance on the last count.
+process( MRST_N, MCLK )
+begin
+	if MRST_N = '0' then
+		TG68_ENARDREG <= '0';
+		TG68_ENAWRREG <= '0';
+		CPUCNT <= "0001";
+	elsif rising_edge(MCLK) then
+		TG68_ENARDREG <= '0';
+		TG68_ENAWRREG <= '0';
+		if CPUCNT = "1010" then
+			CPUCNT <= "0000";
+		else
+			CPUCNT <= CPUCNT + 1;
+		end if;
+		if CPUCNT = "1010" then
 			TG68_ENAWRREG <= '1';
-		else
-			TG68_ENAWRREG <= '0';
 		end if;
-		
-		if VCLKCNT = "011" then
+		if CPUCNT = "0011" then
 			TG68_ENARDREG <= '1';
-		else
-			TG68_ENARDREG <= '0';
 		end if;
-		
 	end if;
 end process;
 
