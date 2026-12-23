@@ -1905,7 +1905,7 @@ begin
 				if (H40 = '1' and OBJ_TOT = 79) or (H40 = '0' and OBJ_TOT = 63) then
 					SP2C <= SP2C_DONE;
 					SOVR_SET <= '1';
-				elsif (H40 = '1' and OBJ_NB >= 20) or (H40 = '0' and OBJ_NB >= 16) then
+				elsif (H40 = '1' and OBJ_NB > 20) or (H40 = '0' and OBJ_NB > 16) then
 					SP2C <= SP2C_DONE;
 					SOVR_SET <= '1';
 				elsif (H40 = '1' and OBJ_PIX >= 320) or (H40 = '0' and OBJ_PIX >= 256) then
@@ -2036,7 +2036,7 @@ begin
 					then
 						VINT_T80_CLR <= '1';
 					end if;
-				elsif HV_HCNT = x"B5" & "1" then
+				elsif HV_HCNT = x"B6" & "1" then
 					HV_HCNT <= x"E4" & "0";
 					if (V_CNT >= NTSC_V_DISP_START*2-1 )
 					and ( ( V30 = '0' and V_CNT <= (NTSC_V_DISP_START+224)*2-1 ) or ( V30 = '1' and V_CNT <= (NTSC_V_DISP_START+240)*2-1 ) )
