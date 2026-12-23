@@ -1459,7 +1459,12 @@ begin
 
 		case FMC is
 		when FMC_IDLE =>
-			if VCLK='0' then
+			-- VCLK rises on the master clock where VCLKCNT is 0. An access
+			-- started on that clock raises CS only after the YM2612 sample
+			-- edge, and CS falls again before the next one, so the write or
+			-- read never reaches the chip. Start only while VCLK will stay
+			-- low through the next master clock.
+			if VCLK='0' and VCLKCNT /= "000" then
 				if TG68_FM_SEL = '1' and TG68_FM_DTACK_N = '1' then
 					FM_SEL <= '1';
 					FM_A <= TG68_A(1 downto 0);
