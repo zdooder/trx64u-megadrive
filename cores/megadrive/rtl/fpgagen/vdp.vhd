@@ -156,6 +156,14 @@ signal SOVR_CLR		: std_logic;
 signal SCOL			: std_logic;
 signal SCOL_SET		: std_logic;
 signal SCOL_CLR		: std_logic;
+signal SCOL_MEM		: std_logic;
+signal SOVR_MEM		: std_logic;
+signal SCOL_SYNC	: std_logic_vector(1 downto 0);
+signal SOVR_SYNC	: std_logic_vector(1 downto 0);
+signal SCOL_CLR_SYNC	: std_logic_vector(1 downto 0);
+signal SOVR_CLR_SYNC	: std_logic_vector(1 downto 0);
+signal SCOL_HOLD	: std_logic_vector(3 downto 0);
+signal SOVR_HOLD	: std_logic_vector(3 downto 0);
 
 ----------------------------------------------------------------
 -- INTERRUPTS
@@ -204,6 +212,7 @@ signal IM2			: std_logic;
 signal ODD			: std_logic;
 
 signal HV			: std_logic_vector(15 downto 0);
+signal HV_V			: std_logic_vector(7 downto 0);
 signal STATUS		: std_logic_vector(15 downto 0);
 
 -- Base addresses
@@ -701,7 +710,11 @@ ODD <= FIELD when IM = '1' else '0';
 IN_DMA <= DMA_FILL or DMA_COPY or DMA_VBUS;
 
 STATUS <= "111111" & FIFO_EMPTY & FIFO_FULL & VINT_TG68_PENDING & SOVR & SCOL & ODD & IN_VBL & IN_HBL & IN_DMA & V30;
-HV <= HV_VCNT(8 downto 1) & HV_HCNT(8 downto 1);	-- TODO : Interlace mode
+-- HV_VCNT advances once per scanline. The 68000 V counter does the same, then
+-- jumps so the 8-bit value covers a whole NTSC frame: 00-EA,E5-FF in 224-line
+-- mode, and 00-FF,00-05 in 240-line mode. Dropping HV_VCNT(0) halved the rate.
+HV_V <= HV_VCNT(7 downto 0) when V30 = '1' or HV_VCNT <= "0011101010" else HV_VCNT(7 downto 0) - x"06";
+HV <= HV_V & HV_HCNT(8 downto 1);	-- TODO : Interlace mode
 
 ----------------------------------------------------------------
 -- CPU INTERFACE
@@ -3014,32 +3027,65 @@ begin
 	end if;	
 end process;
 
--- Sprite Collision
-process( RST_N, CLK )
+-- Sprite Collision and overflow are raised on MEMCLK. SCOL_SET and SOVR_SET
+-- last one MEMCLK cycle, and MEMCLK is twice CLK, so a CLK sampler can miss
+-- the pulse. Hold each flag in the MEMCLK domain until the status read clears it.
+process( RST_N, MEMCLK )
 begin
 	if RST_N = '0' then
-		SCOL <= '0';
-	elsif rising_edge( CLK) then
+		SCOL_MEM <= '0';
+		SOVR_MEM <= '0';
+		SCOL_CLR_SYNC <= "00";
+		SOVR_CLR_SYNC <= "00";
+	elsif rising_edge( MEMCLK) then
+		SCOL_CLR_SYNC <= SCOL_CLR_SYNC(0) & SCOL_CLR;
+		SOVR_CLR_SYNC <= SOVR_CLR_SYNC(0) & SOVR_CLR;
 		if SCOL_SET = '1' then
-			SCOL <= '1';
-		elsif SCOL_CLR = '1' then
-			SCOL <= '0';
+			SCOL_MEM <= '1';
+		elsif SCOL_CLR_SYNC(1) = '1' then
+			SCOL_MEM <= '0';
 		end if;
-	end if;	
+		if SOVR_SET = '1' then
+			SOVR_MEM <= '1';
+		elsif SOVR_CLR_SYNC(1) = '1' then
+			SOVR_MEM <= '0';
+		end if;
+	end if;
 end process;
 
--- Sprite Overflow
 process( RST_N, CLK )
 begin
 	if RST_N = '0' then
+		SCOL_SYNC <= "00";
+		SOVR_SYNC <= "00";
+		SCOL <= '0';
 		SOVR <= '0';
+		SCOL_HOLD <= (others => '0');
+		SOVR_HOLD <= (others => '0');
 	elsif rising_edge( CLK) then
-		if SOVR_SET = '1' then
-			SOVR <= '1';
-		elsif SOVR_CLR = '1' then
-			SOVR <= '0';
+		SCOL_SYNC <= SCOL_SYNC(0) & SCOL_MEM;
+		SOVR_SYNC <= SOVR_SYNC(0) & SOVR_MEM;
+		-- Clear is visible on the next status read. The MEMCLK flag falls a few
+		-- clocks later, so hold the CPU-side bit low until that copy has dropped.
+		if SCOL_CLR = '1' then
+			SCOL <= '0';
+			SCOL_HOLD <= "1000";
+		elsif SCOL_HOLD /= "0000" then
+			SCOL <= '0';
+			SCOL_HOLD <= SCOL_HOLD - 1;
+		else
+			SCOL <= SCOL_SYNC(1);
 		end if;
-	end if;	
+		if SOVR_CLR = '1' then
+			SOVR <= '0';
+			SOVR_HOLD <= "1000";
+		elsif SOVR_HOLD /= "0000" then
+			SOVR <= '0';
+			SOVR_HOLD <= SOVR_HOLD - 1;
+		else
+			SOVR <= SOVR_SYNC(1);
+		end if;
+	end if;
 end process;
 
 end rtl;
