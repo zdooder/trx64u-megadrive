@@ -876,7 +876,7 @@ PROCESS (clk, reset, opcode)
 				
 				IF writePC_add='1' THEN
 					data_write_tmp <= TG68_PC_add;
-				ELSIF writePC='1' OR fetchOPC='1' OR interrupt='1' OR (trap_trap='1' AND decodeOPC='1') THEN		--fetchOPC für Trap
+				ELSIF writePC='1' OR fetchOPC='1' OR interrupt='1' OR ((trap_trap='1' OR trap_trapv='1') AND decodeOPC='1') THEN		--fetchOPC für Trap
 					data_write_tmp <= TG68_PC;
 				ELSIF execOPC='1' OR (get_ea_now='1' AND ea_only='1') THEN		--get_ea_now='1' AND ea_only='1' ist für pea
 					data_write_tmp <= registerin(31 downto 8)&(registerin(7)OR exec_tas)&registerin(6 downto 0);
