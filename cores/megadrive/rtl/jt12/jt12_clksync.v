@@ -73,6 +73,12 @@ wire		write_raw = !cs_n && !wr_n;
 reg	[7:0]	din_copy;
 reg	[1:0]	addr_copy;
 reg			write_copy;
+// The address write raises busy, and the data write that follows it arrives
+// while busy is still set. Hold that one write and issue it when the chip is free.
+reg			write_seen;
+reg			pending;
+reg	[7:0]	din_pend;
+reg	[1:0]	addr_pend;
 
 always @(posedge clk) begin : cpu_interface
 	if( rst ) begin
@@ -80,19 +86,43 @@ always @(posedge clk) begin : cpu_interface
 		addr_copy	<= 2'b0;
 		din_copy	<= 8'd0;
 		write_copy	<= 1'b0;
+		write_seen	<= 1'b0;
+		pending		<= 1'b0;
+		din_pend	<= 8'd0;
+		addr_pend	<= 2'b0;
 	end
 	else begin
 		busy_mmr_sh <= { busy_mmr_sh[0], busy_mmr };
-		if( write_raw && !busy ) begin
-			busy 		<= 1'b1;
+		if( !write_raw )
+			write_seen <= 1'b0;
+		else if( !write_seen ) begin
+			write_seen <= 1'b1;
+			if( !busy && !pending ) begin
+				busy 		<= 1'b1;
+				write_copy	<= 1'b1;
+				addr_copy	<= addr;
+				din_copy	<= din;
+			end
+			else if( !pending ) begin
+				pending		<= 1'b1;
+				addr_pend	<= addr;
+				din_pend	<= din;
+			end
+		end
+
+		if( busy_mmr ) write_copy <= 1'b0;
+
+		// Issue a held write as soon as the previous one has finished.
+		// A write that arrives on the cycle busy falls is already in pending.
+		if( pending && ( !busy || busy_mmr_sh==2'b10 ) ) begin
+			busy		<= 1'b1;
 			write_copy	<= 1'b1;
-			addr_copy	<= addr;
-			din_copy	<= din;
+			addr_copy	<= addr_pend;
+			din_copy	<= din_pend;
+			pending		<= 1'b0;
 		end
-		else begin
-			if( busy_mmr ) write_copy	<= 1'b0;
-			if( busy && busy_mmr_sh==2'b10 ) busy <= 1'b0;
-		end
+		else if( busy && busy_mmr_sh==2'b10 )
+			busy <= 1'b0;
 	end
 end
 
